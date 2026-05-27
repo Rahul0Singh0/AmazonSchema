@@ -1,41 +1,447 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Symfony API</title>
+{# templates/home/index.html.twig #}
+{% extends 'base.html.twig' %}
 
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background: #f4f4f4;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-        }
+{% block title %}Schema Validator{% endblock %}
 
-        .card {
-            background: white;
-            padding: 40px;
-            border-radius: 10px;
-            text-align: center;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-        }
+{% block stylesheets %}
+{{ parent() }}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root, [data-theme="light"] {
+    --color-bg:#f7f6f2;--color-surface:#f9f8f5;--color-surface-2:#fbfbf9;--color-surface-offset:#f3f0ec;--color-divider:#dcd9d5;--color-border:#d4d1ca;--color-text:#28251d;--color-text-muted:#7a7974;--color-text-faint:#bab9b4;--color-primary:#01696f;--color-primary-hover:#0c4e54;--color-primary-highlight:#cedcd8;--color-success:#437a22;--color-success-highlight:#d4dfcc;--color-error:#a12c7b;--color-error-highlight:#e0ced7;--color-warning:#964219;--color-warning-highlight:#ddcfc6;--color-gold:#d19900;--color-gold-highlight:#e9e0c6;--font-body:'Inter',system-ui,sans-serif;--font-mono:'JetBrains Mono','Fira Code',monospace;--text-xs:clamp(0.75rem,0.7rem + 0.25vw,0.875rem);--text-sm:clamp(0.875rem,0.8rem + 0.35vw,1rem);--text-base:clamp(1rem,0.95rem + 0.25vw,1.125rem);--text-lg:clamp(1.125rem,1rem + 0.75vw,1.5rem);--text-xl:clamp(1.5rem,1.2rem + 1.25vw,2.25rem);--space-1:0.25rem;--space-2:0.5rem;--space-3:0.75rem;--space-4:1rem;--space-5:1.25rem;--space-6:1.5rem;--space-8:2rem;--space-10:2.5rem;--space-12:3rem;--radius-sm:0.375rem;--radius-md:0.5rem;--radius-lg:0.75rem;--radius-xl:1rem;--radius-full:9999px;--transition:180ms cubic-bezier(0.16,1,0.3,1);--shadow-sm:0 1px 2px oklch(0.2 0.01 80/0.06);--shadow-md:0 4px 12px oklch(0.2 0.01 80/0.08);--shadow-lg:0 12px 32px oklch(0.2 0.01 80/0.12);
+  }
+  [data-theme="dark"] {
+    --color-bg:#171614;--color-surface:#1c1b19;--color-surface-2:#201f1d;--color-surface-offset:#1d1c1a;--color-divider:#262523;--color-border:#393836;--color-text:#cdccca;--color-text-muted:#797876;--color-text-faint:#5a5957;--color-primary:#4f98a3;--color-primary-hover:#227f8b;--color-primary-highlight:#313b3b;--color-success:#6daa45;--color-success-highlight:#3a4435;--color-error:#d163a7;--color-error-highlight:#4c3d46;--color-warning:#bb653b;--color-warning-highlight:#564942;--color-gold:#e8af34;--color-gold-highlight:#4d4332;--shadow-sm:0 1px 2px oklch(0 0 0/0.2);--shadow-md:0 4px 12px oklch(0 0 0/0.3);--shadow-lg:0 12px 32px oklch(0 0 0/0.4);
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-font-smoothing:antialiased;scroll-behavior:smooth}
+  body{min-height:100dvh;font-family:var(--font-body);font-size:var(--text-sm);color:var(--color-text);background:var(--color-bg);line-height:1.6}
+  img,svg{display:block;max-width:100%}
+  input,button,textarea,select{font:inherit;color:inherit}
+  button{cursor:pointer;background:none;border:none}
+  :focus-visible{outline:2px solid var(--color-primary);outline-offset:3px;border-radius:var(--radius-sm)}
+  a,button,input,textarea{transition:color var(--transition),background var(--transition),border-color var(--transition),box-shadow var(--transition)}
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:0.01ms!important;transition-duration:0.01ms!important}}
+  .sv-app{display:grid;grid-template-rows:auto 1fr;min-height:100dvh}
+  .sv-header{position:sticky;top:0;z-index:100;background:var(--color-surface);border-bottom:1px solid oklch(from var(--color-text) l c h/0.08);padding:0 var(--space-6);height:3.5rem;display:flex;align-items:center;justify-content:space-between;box-shadow:var(--shadow-sm)}
+  .sv-header-brand{display:flex;align-items:center;gap:var(--space-3)}
+  .sv-logo{color:var(--color-primary)}
+  .sv-header-title{font-size:var(--text-base);font-weight:600;letter-spacing:-0.01em}
+  .sv-header-subtitle{font-size:var(--text-xs);color:var(--color-text-muted)}
+  .sv-theme-toggle{width:2rem;height:2rem;display:flex;align-items:center;justify-content:center;border-radius:var(--radius-md);color:var(--color-text-muted);border:1px solid oklch(from var(--color-text) l c h/0.10)}
+  .sv-theme-toggle:hover{color:var(--color-text);background:var(--color-surface-offset)}
+  .sv-main{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-6);padding:var(--space-6);max-width:1400px;margin:0 auto;width:100%}
+  @media(max-width:900px){.sv-main{grid-template-columns:1fr}}
+  .sv-panel{background:var(--color-surface);border:1px solid oklch(from var(--color-text) l c h/0.08);border-radius:var(--radius-xl);overflow:hidden;box-shadow:var(--shadow-sm)}
+  .sv-panel-header{padding:var(--space-4) var(--space-5);border-bottom:1px solid oklch(from var(--color-text) l c h/0.06);display:flex;align-items:center;justify-content:space-between;background:var(--color-surface-2)}
+  .sv-panel-title{font-size:var(--text-sm);font-weight:600;display:flex;align-items:center;gap:var(--space-2)}
+  .sv-panel-body{padding:var(--space-5)}
+  .sv-form-group{display:flex;flex-direction:column;gap:var(--space-2);margin-bottom:var(--space-4)}
+  .sv-form-label{font-size:var(--text-xs);font-weight:500;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:0.05em}
+  .sv-textarea{width:100%;min-height:200px;resize:vertical;background:var(--color-bg);border:1px solid oklch(from var(--color-text) l c h/0.14);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);font-family:var(--font-mono);font-size:var(--text-xs);color:var(--color-text);line-height:1.7;transition:border-color var(--transition),box-shadow var(--transition)}
+  .sv-textarea:focus{outline:none;border-color:var(--color-primary);box-shadow:0 0 0 3px oklch(from var(--color-primary) l c h/0.15)}
+  .sv-textarea::placeholder{color:var(--color-text-faint)}
+  .sv-tab-bar{display:flex;gap:var(--space-1);background:var(--color-surface-offset);border-radius:var(--radius-lg);padding:var(--space-1);margin-bottom:var(--space-4)}
+  .sv-tab-btn{flex:1;padding:var(--space-2) var(--space-3);font-size:var(--text-xs);font-weight:500;border-radius:var(--radius-md);color:var(--color-text-muted);text-align:center;cursor:pointer;border:none;background:none}
+  .sv-tab-btn.active{background:var(--color-surface);color:var(--color-text);box-shadow:var(--shadow-sm)}
+  .sv-tab-btn:hover:not(.active){color:var(--color-text)}
+  .sv-tab-content{display:none}
+  .sv-tab-content.active{display:block}
+  .sv-endpoint-row{display:flex;align-items:center;gap:var(--space-2);margin-bottom:var(--space-4)}
+  .sv-method-badge{font-size:var(--text-xs);font-weight:700;letter-spacing:0.04em;padding:var(--space-1) var(--space-2);border-radius:var(--radius-sm);background:oklch(from var(--color-primary) l c h/0.15);color:var(--color-primary);font-family:var(--font-mono)}
+  .sv-endpoint-url{font-family:var(--font-mono);font-size:var(--text-xs);color:var(--color-text-muted);background:var(--color-surface-offset);padding:var(--space-1) var(--space-3);border-radius:var(--radius-sm);flex:1}
+  .sv-btn{display:inline-flex;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-5);border-radius:var(--radius-md);font-size:var(--text-sm);font-weight:500;cursor:pointer;border:none;transition:all var(--transition)}
+  .sv-btn-primary{background:var(--color-primary);color:#fff}
+  .sv-btn-primary:hover{background:var(--color-primary-hover);box-shadow:var(--shadow-md)}
+  .sv-btn-ghost{background:transparent;color:var(--color-text-muted);border:1px solid oklch(from var(--color-text) l c h/0.12)}
+  .sv-btn-ghost:hover{background:var(--color-surface-offset);color:var(--color-text)}
+  .sv-btn-sm{padding:var(--space-1) var(--space-3);font-size:var(--text-xs)}
+  .sv-btn-full{width:100%;justify-content:center}
+  .sv-result-section{margin-bottom:var(--space-5)}
+  .sv-result-section:last-child{margin-bottom:0}
+  .sv-result-heading{font-size:var(--text-xs);font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--color-text-muted);margin-bottom:var(--space-3);display:flex;align-items:center;gap:var(--space-2)}
+  .sv-summary-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--space-3)}
+  @media(max-width:500px){.sv-summary-grid{grid-template-columns:1fr}}
+  .sv-summary-card{background:var(--color-surface-2);border:1px solid oklch(from var(--color-text) l c h/0.06);border-radius:var(--radius-lg);padding:var(--space-4)}
+  .sv-summary-label{font-size:var(--text-xs);color:var(--color-text-muted);margin-bottom:var(--space-1)}
+  .sv-summary-val{font-size:var(--text-lg);font-weight:700;font-family:var(--font-mono)}
+  .sv-summary-val.ok{color:var(--color-success)}
+  .sv-summary-val.warn{color:var(--color-warning)}
+  .sv-summary-val.error{color:var(--color-error)}
+  .sv-summary-val.info{color:var(--color-primary)}
+  .sv-tag-list{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+  .sv-tag{display:inline-flex;align-items:center;gap:var(--space-1);padding:var(--space-1) var(--space-3);border-radius:var(--radius-full);font-size:var(--text-xs);font-weight:500;font-family:var(--font-mono)}
+  .sv-tag-required{background:var(--color-primary-highlight);color:var(--color-primary)}
+  .sv-tag-missing{background:var(--color-error-highlight);color:var(--color-error)}
+  .sv-tag-forbidden{background:var(--color-warning-highlight);color:var(--color-warning)}
+  .sv-tag-constraint{background:var(--color-gold-highlight);color:var(--color-gold)}
+  .sv-trace-list{display:flex;flex-direction:column;gap:var(--space-2)}
+  .sv-trace-item{background:var(--color-surface-2);border:1px solid oklch(from var(--color-text) l c h/0.06);border-radius:var(--radius-lg);overflow:hidden}
+  .sv-trace-header{display:flex;align-items:center;justify-content:space-between;padding:var(--space-3) var(--space-4);cursor:pointer;user-select:none}
+  .sv-trace-header:hover{background:var(--color-surface-offset)}
+  .sv-trace-field{font-family:var(--font-mono);font-size:var(--text-xs);font-weight:500;color:var(--color-primary)}
+  .sv-trace-count{font-size:var(--text-xs);color:var(--color-text-faint);background:var(--color-surface-offset);padding:2px var(--space-2);border-radius:var(--radius-full)}
+  .sv-trace-chevron{color:var(--color-text-faint);transition:transform var(--transition)}
+  .sv-trace-item.open .sv-trace-chevron{transform:rotate(180deg)}
+  .sv-trace-rules{display:none;padding:0 var(--space-4) var(--space-3)}
+  .sv-trace-item.open .sv-trace-rules{display:block}
+  .sv-trace-rule{font-size:var(--text-xs);color:var(--color-text-muted);font-family:var(--font-mono);line-height:1.6;padding:var(--space-2) var(--space-3);background:var(--color-bg);border-radius:var(--radius-sm);margin-bottom:var(--space-2);border-left:2px solid var(--color-primary);word-break:break-word}
+  .sv-trace-rule:last-child{margin-bottom:0}
+  .sv-divider{height:1px;background:oklch(from var(--color-text) l c h/0.07);margin:var(--space-5) 0}
+  .sv-state-msg{text-align:center;padding:var(--space-10) var(--space-6);color:var(--color-text-faint);font-size:var(--text-sm)}
+  .sv-spinner{display:inline-block;width:1.2rem;height:1.2rem;border:2px solid oklch(from var(--color-primary) l c h/0.25);border-top-color:var(--color-primary);border-radius:50%;animation:sv-spin 0.6s linear infinite}
+  @keyframes sv-spin{to{transform:rotate(360deg)}}
+  .sv-alert{padding:var(--space-3) var(--space-4);border-radius:var(--radius-md);font-size:var(--text-xs);display:flex;align-items:flex-start;gap:var(--space-2);margin-bottom:var(--space-4)}
+  .sv-alert-error{background:var(--color-error-highlight);color:var(--color-error)}
+  .sv-alert-success{background:var(--color-success-highlight);color:var(--color-success)}
+  .sv-results-scroll{max-height:calc(100vh - 14rem);overflow-y:auto;padding-right:var(--space-1);scrollbar-width:thin;scrollbar-color:var(--color-border) transparent}
+  @keyframes sv-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+  .sv-empty-icon{animation:sv-float 3s ease-in-out infinite}
+</style>
+{% endblock %}
 
-        h1 {
-            color: #333;
-        }
+{% block body %}
+<div class="sv-app">
+  <header class="sv-header">
+    <div class="sv-header-brand">
+      <svg class="sv-logo" width="28" height="28" viewBox="0 0 28 28" fill="none" aria-label="Schema Validator">
+        <rect x="2" y="2" width="11" height="11" rx="2.5" fill="currentColor" opacity="0.9"/>
+        <rect x="15" y="2" width="11" height="11" rx="2.5" fill="currentColor" opacity="0.45"/>
+        <rect x="2" y="15" width="11" height="11" rx="2.5" fill="currentColor" opacity="0.45"/>
+        <rect x="15" y="15" width="11" height="11" rx="2.5" fill="currentColor" opacity="0.2"/>
+      </svg>
+      <div>
+        <div class="sv-header-title">Schema Validator</div>
+        <div class="sv-header-subtitle">JSON Schema · allOf Rule Engine</div>
+      </div>
+    </div>
+    <button class="sv-theme-toggle" data-sv-theme-toggle aria-label="Switch theme">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+  </header>
 
-        p {
-            color: #777;
-        }
-    </style>
-</head>
-<body>
+  <main class="sv-main">
+    <div style="display:flex;flex-direction:column;gap:var(--space-5);">
+      <div class="sv-panel">
+        <div class="sv-panel-header">
+          <span class="sv-panel-title">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            Request Builder
+          </span>
+          <div style="display:flex;gap:var(--space-2);">
+            <button class="sv-btn sv-btn-ghost sv-btn-sm" id="sv-btn-sample">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              Sample
+            </button>
+            <button class="sv-btn sv-btn-ghost sv-btn-sm" id="sv-btn-clear">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+              Clear
+            </button>
+          </div>
+        </div>
+        <div class="sv-panel-body">
+          <div class="sv-tab-bar">
+            <button class="sv-tab-btn active" data-sv-tab="validate">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline;vertical-align:-2px;margin-right:4px"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              Validate
+            </button>
+            <button class="sv-tab-btn" data-sv-tab="simplify">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline;vertical-align:-2px;margin-right:4px"><line x1="21" y1="10" x2="3" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="14" x2="3" y2="14"/><line x1="21" y1="18" x2="11" y2="18"/></svg>
+              Simplify
+            </button>
+          </div>
 
-<div class="card">
-    <h1>🚀 Welcome to Symfony API</h1>
-    <p>Your lightweight schema engine is running successfully.</p>
+          <div class="sv-tab-content active" id="sv-tab-validate">
+            <div class="sv-endpoint-row">
+              <span class="sv-method-badge">POST</span>
+              <span class="sv-endpoint-url">{{ path('api_schema_validate') }}</span>
+            </div>
+            <div class="sv-form-group">
+              <label class="sv-form-label" for="sv-schema">Schema (allOf array or { "allOf": [...] })</label>
+              <textarea class="sv-textarea" id="sv-schema" style="min-height:160px;" placeholder='[ { "if": { "required": ["field"] }, "then": { "required": ["other"] } } ]'></textarea>
+            </div>
+            <div class="sv-form-group">
+              <label class="sv-form-label" for="sv-payload">Payload ({ "attributes": { ... } })</label>
+              <textarea class="sv-textarea" id="sv-payload" style="min-height:160px;" placeholder='{ "attributes": { "parentage_level": [{ "value": "child" }] } }'></textarea>
+            </div>
+            <button class="sv-btn sv-btn-primary sv-btn-full" id="sv-btn-validate">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
+              Run Validation
+            </button>
+          </div>
+
+          <div class="sv-tab-content" id="sv-tab-simplify">
+            <div class="sv-endpoint-row">
+              <span class="sv-method-badge">POST</span>
+              <span class="sv-endpoint-url">{{ path('api_schema_simplify') }}</span>
+            </div>
+            <div class="sv-form-group">
+              <label class="sv-form-label" for="sv-simplify-input">Schema (allOf array or { "allOf": [...] })</label>
+              <textarea class="sv-textarea" id="sv-simplify-input" style="min-height:300px;" placeholder='{ "allOf": [ { "if": {...}, "then": {...} } ] }'></textarea>
+            </div>
+            <button class="sv-btn sv-btn-primary sv-btn-full" id="sv-btn-simplify">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
+              Simplify Schema
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sv-panel" style="height:fit-content;min-height:400px;">
+      <div class="sv-panel-header">
+        <span class="sv-panel-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6M9 12h6M9 15h4"/></svg>
+          Results
+        </span>
+        <span id="sv-status-badge" style="display:none;font-size:var(--text-xs);font-weight:600;padding:2px var(--space-2);border-radius:var(--radius-full);"></span>
+      </div>
+      <div class="sv-panel-body sv-results-scroll" id="sv-results">
+        <div class="sv-state-msg" id="sv-empty">
+          <svg class="sv-empty-icon" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          <p style="margin-top:var(--space-2);">Send a request to see results here.</p>
+        </div>
+      </div>
+    </div>
+  </main>
 </div>
+{% endblock %}
 
-</body>
-</html>
+{% block javascripts %}
+{{ parent() }}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const toggle = document.querySelector('[data-sv-theme-toggle]');
+  const root = document.documentElement;
+  let dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  root.setAttribute('data-theme', dark ? 'dark' : 'light');
+  if (toggle) {
+    toggle.innerHTML = dark ? sunSVG() : moonSVG();
+    toggle.addEventListener('click', () => {
+      dark = !dark;
+      root.setAttribute('data-theme', dark ? 'dark' : 'light');
+      toggle.innerHTML = dark ? sunSVG() : moonSVG();
+    });
+  }
+  function sunSVG(){ return `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>`; }
+  function moonSVG(){ return `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`; }
+
+  document.querySelectorAll('.sv-tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.sv-tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.sv-tab-content').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('sv-tab-' + btn.dataset.svTab).classList.add('active');
+    });
+  });
+
+  const panel = document.getElementById('sv-results');
+  const empty = document.getElementById('sv-empty');
+  const badge = document.getElementById('sv-status-badge');
+  const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const tag = (t, cls) => `<span class="sv-tag ${cls}">${esc(t)}</span>`;
+
+  function showLoading(msg) {
+    empty.style.display = 'none'; badge.style.display = 'none';
+    panel.innerHTML = `<div class="sv-state-msg"><span class="sv-spinner"></span><p style="margin-top:var(--space-3);">${msg}</p></div>`;
+  }
+  function showError(msg) {
+    badge.textContent = 'Error'; badge.style.display = 'inline-block';
+    badge.style.background = 'var(--color-error-highlight)'; badge.style.color = 'var(--color-error)';
+    panel.innerHTML = `<div class="sv-alert sv-alert-error"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><p>${esc(msg)}</p></div>`;
+  }
+  function setBadge(text, bg, color) {
+    badge.textContent = text; badge.style.display = 'inline-block';
+    badge.style.background = `var(${bg})`; badge.style.color = `var(${color})`;
+  }
+
+  function renderValidate(data) {
+    const s = data.summary;
+    (s.missing_count > 0 || s.forbidden_violations > 0)
+      ? setBadge(`${s.missing_count + s.forbidden_violations} Issues`, '--color-error-highlight', '--color-error')
+      : setBadge('✓ Valid', '--color-success-highlight', '--color-success');
+
+    let h = `<div class="sv-result-section">
+      <div class="sv-result-heading"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Summary</div>
+      <div class="sv-summary-grid">
+        <div class="sv-summary-card"><div class="sv-summary-label">Rules Evaluated</div><div class="sv-summary-val info">${s.total_rules_evaluated}</div></div>
+        <div class="sv-summary-card"><div class="sv-summary-label">Required Fields</div><div class="sv-summary-val info">${s.total_required_fields}</div></div>
+        <div class="sv-summary-card"><div class="sv-summary-label">Missing Fields</div><div class="sv-summary-val ${s.missing_count > 0 ? 'error':'ok'}">${s.missing_count}</div></div>
+        <div class="sv-summary-card"><div class="sv-summary-label">Forbidden Violations</div><div class="sv-summary-val ${s.forbidden_violations > 0 ? 'warn':'ok'}">${s.forbidden_violations}</div></div>
+      </div>
+    </div><div class="sv-divider"></div>`;
+
+    if (data.all_required_fields?.length) {
+      h += `<div class="sv-result-section">
+        <div class="sv-result-heading"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/></svg>All Required Fields <span style="font-weight:400;color:var(--color-text-faint);">(${data.all_required_fields.length})</span></div>
+        <div class="sv-tag-list">${data.all_required_fields.map(f => tag(f,'sv-tag-required')).join('')}</div>
+      </div><div class="sv-divider"></div>`;
+    }
+    if (data.missing_required_fields?.length) {
+      h += `<div class="sv-result-section">
+        <div class="sv-result-heading"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>Missing Required Fields</div>
+        <div class="sv-tag-list">${data.missing_required_fields.map(f => tag(f,'sv-tag-missing')).join('')}</div>
+      </div><div class="sv-divider"></div>`;
+    }
+    if (data.forbidden_field_violations?.length) {
+      h += `<div class="sv-result-section">
+        <div class="sv-result-heading"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>Forbidden Field Violations</div>
+        <div class="sv-tag-list">${data.forbidden_field_violations.map(f => tag(f,'sv-tag-forbidden')).join('')}</div>
+      </div><div class="sv-divider"></div>`;
+    }
+    if (data.active_constraints?.length) {
+      h += `<div class="sv-result-section">
+        <div class="sv-result-heading"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>Active Constraints</div>
+        <div class="sv-tag-list">${data.active_constraints.map(f => tag(f,'sv-tag-constraint')).join('')}</div>
+      </div><div class="sv-divider"></div>`;
+    }
+    if (data.rule_trace && Object.keys(data.rule_trace).length) {
+      const fields = Object.keys(data.rule_trace);
+      h += `<div class="sv-result-section">
+        <div class="sv-result-heading" style="justify-content:space-between;">
+          <span style="display:flex;align-items:center;gap:var(--space-2);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>Rule Trace</span>
+          <button class="sv-btn sv-btn-ghost sv-btn-sm" id="sv-expand-all">Expand All</button>
+        </div>
+        <div class="sv-trace-list">
+          ${fields.map(field => {
+            const rules = data.rule_trace[field];
+            const isMissing = data.missing_required_fields?.includes(field);
+            const isForbidden = data.forbidden_field_violations?.some(v => v.startsWith(field));
+            const dot = isMissing ? 'var(--color-error)' : isForbidden ? 'var(--color-warning)' : 'var(--color-primary)';
+            return `<div class="sv-trace-item">
+              <div class="sv-trace-header" role="button" tabindex="0" aria-expanded="false">
+                <span style="display:flex;align-items:center;gap:var(--space-2);">
+                  <span style="width:6px;height:6px;border-radius:50%;background:${dot};flex-shrink:0;display:inline-block;"></span>
+                  <span class="sv-trace-field">${esc(field)}</span>
+                </span>
+                <span style="display:flex;align-items:center;gap:var(--space-2);">
+                  <span class="sv-trace-count">${rules.length} rule${rules.length !== 1 ? 's' : ''}</span>
+                  <svg class="sv-trace-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                </span>
+              </div>
+              <div class="sv-trace-rules">${rules.map(r => `<div class="sv-trace-rule">${esc(r)}</div>`).join('')}</div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+    }
+    panel.innerHTML = h;
+    attachAccordion('.sv-trace-item', '.sv-trace-header');
+    const expBtn = document.getElementById('sv-expand-all');
+    if (expBtn) {
+      let allOpen = false;
+      expBtn.addEventListener('click', () => {
+        allOpen = !allOpen;
+        panel.querySelectorAll('.sv-trace-item').forEach(i => {
+          i.classList.toggle('open', allOpen);
+          i.querySelector('.sv-trace-header').setAttribute('aria-expanded', allOpen);
+        });
+        expBtn.textContent = allOpen ? 'Collapse All' : 'Expand All';
+      });
+    }
+  }
+
+  function renderSimplify(data) {
+    setBadge(`${data.total_rules} Rules`, '--color-primary-highlight', '--color-primary');
+    let h = `<div class="sv-result-section">
+      <div class="sv-summary-grid" style="grid-template-columns:1fr;">
+        <div class="sv-summary-card"><div class="sv-summary-label">Total Rules Parsed</div><div class="sv-summary-val info">${data.total_rules}</div></div>
+      </div>
+    </div><div class="sv-divider"></div>
+    <div class="sv-result-section"><div class="sv-result-heading">Rules</div><div class="sv-trace-list">`;
+    data.rules.forEach(rule => {
+      const thenList = Array.isArray(rule.then) ? rule.then : [];
+      h += `<div class="sv-trace-item">
+        <div class="sv-trace-header" role="button" tabindex="0" aria-expanded="false">
+          <span style="display:flex;align-items:center;gap:var(--space-2);">
+            <span style="width:6px;height:6px;border-radius:50%;background:var(--color-primary);flex-shrink:0;display:inline-block;"></span>
+            <span class="sv-trace-field">Rule ${rule.rule}</span>
+            <span style="font-size:var(--text-xs);color:var(--color-text-faint);background:var(--color-surface-offset);padding:1px 6px;border-radius:var(--radius-full);">${rule.type}</span>
+          </span>
+          <svg class="sv-trace-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+        <div class="sv-trace-rules">
+          ${rule.if ? `<div style="font-size:var(--text-xs);color:var(--color-text-muted);margin-bottom:var(--space-2);"><span style="color:var(--color-gold);font-weight:600;font-family:var(--font-mono);">IF</span> <span style="font-family:var(--font-mono);">${esc(rule.if)}</span></div>` : ''}
+          ${thenList.length ? `<div style="display:flex;flex-wrap:wrap;gap:var(--space-2);">${thenList.map(t=>`<span class="sv-tag sv-tag-required">${esc(t)}</span>`).join('')}</div>` : ''}
+        </div>
+      </div>`;
+    });
+    h += '</div></div>';
+    panel.innerHTML = h;
+    attachAccordion('.sv-trace-item', '.sv-trace-header');
+  }
+
+  function attachAccordion(itemSel, headerSel) {
+    panel.querySelectorAll(itemSel).forEach(item => {
+      const h = item.querySelector(headerSel);
+      const toggle = () => { const open = item.classList.toggle('open'); h.setAttribute('aria-expanded', open); };
+      h.addEventListener('click', toggle);
+      h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+    });
+  }
+
+  document.getElementById('sv-btn-validate').addEventListener('click', async () => {
+    const sr = document.getElementById('sv-schema').value.trim();
+    const pr = document.getElementById('sv-payload').value.trim();
+    if (!sr || !pr) { showError('Both Schema and Payload are required.'); return; }
+    let schema, payload;
+    try { schema = JSON.parse(sr); } catch(e) { showError('Schema JSON invalid: ' + e.message); return; }
+    try { payload = JSON.parse(pr); } catch(e) { showError('Payload JSON invalid: ' + e.message); return; }
+    showLoading('Validating payload…');
+    try {
+      const res = await fetch('{{ path("api_schema_validate") }}', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ schema, payload })
+      });
+      const data = await res.json();
+      if (!data.success) { showError(data.error || 'Validation failed.'); return; }
+      renderValidate(data);
+    } catch(e) { showError('Network error: ' + e.message); }
+  });
+
+  document.getElementById('sv-btn-simplify').addEventListener('click', async () => {
+    const raw = document.getElementById('sv-simplify-input').value.trim();
+    if (!raw) { showError('Schema field is required.'); return; }
+    let body;
+    try { body = JSON.parse(raw); } catch(e) { showError('JSON invalid: ' + e.message); return; }
+    showLoading('Simplifying schema…');
+    try {
+      const res = await fetch('{{ path("api_schema_simplify") }}', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (!data.success) { showError(data.error || 'Simplification failed.'); return; }
+      renderSimplify(data);
+    } catch(e) { showError('Network error: ' + e.message); }
+  });
+
+  document.getElementById('sv-btn-sample').addEventListener('click', () => {
+    const activeTab = document.querySelector('.sv-tab-btn.active').dataset.svTab;
+    if (activeTab === 'validate') {
+      document.getElementById('sv-schema').value = JSON.stringify([
+        {"if":{"required":["parentage_level"],"properties":{"parentage_level":{"contains":{"properties":{"value":{"enum":["child"]}}}}}},"then":{"required":["child_parent_sku_relationship"]}},
+        {"if":{"required":["parentage_level"]},"then":{"required":["variation_theme"]}},
+        {"if":{"not":{"required":["skip_offer"]}},"then":{"required":["fulfillment_availability","condition_type"]}}
+      ], null, 2);
+      document.getElementById('sv-payload').value = JSON.stringify({
+        "attributes":{"parentage_level":[{"value":"child"}],"child_parent_sku_relationship":[{"parent_sku":"PARENT-001"}],"variation_theme":[{"name":"COLOR/SIZE"}],"fulfillment_availability":[{"fulfillment_channel_code":"DEFAULT"}],"condition_type":[{"value":"new"}]}
+      }, null, 2);
+    } else {
+      document.getElementById('sv-simplify-input').value = JSON.stringify({"allOf":[
+        {"if":{"required":["parentage_level"],"properties":{"parentage_level":{"contains":{"properties":{"value":{"enum":["child"]}}}}}},"then":{"required":["child_parent_sku_relationship"]}},
+        {"if":{"required":["parentage_level"]},"then":{"required":["variation_theme","manufacturer"]}},
+        {"else":{"then":{"required":["color","size"]}}}
+      ]}, null, 2);
+    }
+  });
+
+  document.getElementById('sv-btn-clear').addEventListener('click', () => {
+    ['sv-schema','sv-payload','sv-simplify-input'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+    panel.innerHTML = ''; panel.appendChild(empty); empty.style.display = ''; badge.style.display = 'none';
+  });
+});
+</script>
+{% endblock %}
