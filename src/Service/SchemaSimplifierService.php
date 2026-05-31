@@ -96,7 +96,7 @@ class SchemaSimplifierService
             return '(' . implode(' OR ', array_filter($sub)) . ')';
         }
 
-        if (isset($condition['required']) && isset($condition['properties'])) {
+        if (isset($condition['properties'])) {
             $parts = [];
             foreach ($condition['properties'] as $field => $schema) {
                 $parts[] = $this->extractFieldCondition($field, $schema);
@@ -116,7 +116,7 @@ class SchemaSimplifierService
         $inner = $schema;
 
         // Drill through contains/items wrappers
-        while (true) {
+        while (is_array($inner)) {
             if (isset($inner['contains'])) {
                 $inner = $inner['contains'];
             } elseif (isset($inner['items'])) {
@@ -126,19 +126,23 @@ class SchemaSimplifierService
             }
         }
 
-        if (isset($inner['properties'])) {
+        if (is_array($inner) && isset($inner['properties'])) {
+            $parts = [];
             foreach ($inner['properties'] as $subField => $subSchema) {
-                if (isset($subSchema['enum'])) {
-                    return "$field.$subField IN [" . $this->formatEnumValues($subSchema['enum']) . ']';
+                if (is_array($subSchema) && isset($subSchema['enum'])) {
+                    $parts[] = "$field.$subField IN [" . $this->formatEnumValues($subSchema['enum']) . ']';
                 }
+            }
+            if (!empty($parts)) {
+                return implode(' AND ', $parts);
             }
         }
 
-        if (isset($inner['enum'])) {
+        if (is_array($inner) && isset($inner['enum'])) {
             return "$field IN [" . $this->formatEnumValues($inner['enum']) . ']';
         }
 
-        if (isset($inner['required'])) {
+        if (is_array($inner) && isset($inner['required'])) {
             return "$field has " . implode(', ', $inner['required']);
         }
 
@@ -148,7 +152,7 @@ class SchemaSimplifierService
     private function formatEnumValues(array $enum): string
     {
         $strs = array_map(
-            fn($v) => is_bool($v) ? ($v ? 'true' : 'false') : (string) $v,
+            fn($v) => json_encode($v, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
             $enum
         );
 
@@ -195,35 +199,42 @@ class SchemaSimplifierService
         }
 
         $inner = $schema;
-        while (isset($inner['items'])) {
+        while (is_array($inner) && isset($inner['items'])) {
             $inner = $inner['items'];
         }
 
-        if (isset($inner['required'])) {
+        if (is_array($inner) && isset($inner['required'])) {
             $reqs[] = "REQUIRE: $field." . implode(', ', $inner['required']);
         }
 
-        if (isset($inner['not']['required'])) {
+        if (is_array($inner) && isset($inner['not']['required'])) {
             $reqs[] = "FORBID: $field." . implode(', ', $inner['not']['required']);
         }
 
-        if (isset($inner['properties'])) {
+        if (is_array($inner) && isset($inner['properties'])) {
             foreach ($inner['properties'] as $sub => $subSchema) {
+                if (!is_array($subSchema)) continue;
                 $fqn = "$field.$sub";
 
                 if (isset($subSchema['enum'])) {
                     $reqs[] = "CONSTRAINT: $fqn must be [" . $this->formatEnumValues($subSchema['enum']) . ']';
-                } elseif (isset($subSchema['not']['enum'])) {
+                }
+                if (isset($subSchema['not']['enum'])) {
                     $reqs[] = "CONSTRAINT: $fqn must NOT be [" . $this->formatEnumValues($subSchema['not']['enum']) . ']';
-                } elseif (isset($subSchema['maxItems'])) {
+                }
+                if (isset($subSchema['maxItems'])) {
                     $reqs[] = "CONSTRAINT: $fqn maxItems=" . $subSchema['maxItems'];
-                } elseif (isset($subSchema['minItems'])) {
+                }
+                if (isset($subSchema['minItems'])) {
                     $reqs[] = "CONSTRAINT: $fqn minItems=" . $subSchema['minItems'];
-                } elseif (isset($subSchema['multipleOf'])) {
+                }
+                if (isset($subSchema['multipleOf'])) {
                     $reqs[] = "CONSTRAINT: $fqn multipleOf=" . $subSchema['multipleOf'];
-                } elseif (isset($subSchema['not']['required'])) {
+                }
+                if (isset($subSchema['not']['required'])) {
                     $reqs[] = "FORBID: $fqn." . implode(', ', $subSchema['not']['required']);
-                } elseif (isset($subSchema['required'])) {
+                }
+                if (isset($subSchema['required'])) {
                     $reqs[] = "REQUIRE: $fqn." . implode(', ', $subSchema['required']);
                 }
             }

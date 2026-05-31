@@ -169,9 +169,11 @@ class SchemaValidatorService
             return false;
         }
 
-        if (isset($condition['required']) && isset($condition['properties'])) {
-            foreach ($condition['required'] as $field) {
-                if (!isset($attrs[$field])) return false;
+        if (isset($condition['properties'])) {
+            if (isset($condition['required'])) {
+                foreach ($condition['required'] as $field) {
+                    if (!isset($attrs[$field])) return false;
+                }
             }
             foreach ($condition['properties'] as $field => $schema) {
                 if (!$this->fieldMatchesSchema($attrs[$field] ?? null, $schema)) return false;
@@ -189,12 +191,12 @@ class SchemaValidatorService
         return true;
     }
 
-    private function fieldMatchesSchema(?array $fieldValue, array $schema): bool
+    private function fieldMatchesSchema(mixed $fieldValue, array $schema): bool
     {
-        if ($fieldValue === null) return false;
+        if (!is_array($fieldValue)) return false;
 
         $inner = $schema;
-        while (true) {
+        while (is_array($inner)) {
             if (isset($inner['contains'])) {
                 $inner = $inner['contains'];
             } elseif (isset($inner['items'])) {
@@ -205,7 +207,7 @@ class SchemaValidatorService
         }
 
         foreach ($fieldValue as $item) {
-            if ($this->matchesInnerSchema($item, $inner)) return true;
+            if (is_array($item) && $this->matchesInnerSchema($item, $inner)) return true;
         }
 
         return false;
@@ -250,27 +252,30 @@ class SchemaValidatorService
 
         if (isset($then['properties'])) {
             foreach ($then['properties'] as $field => $schema) {
+                if (!is_array($schema)) continue;
                 $inner = $schema;
-                while (isset($inner['items'])) $inner = $inner['items'];
+                while (is_array($inner) && isset($inner['items'])) $inner = $inner['items'];
 
-                if (isset($inner['required'])) {
+                if (is_array($inner) && isset($inner['required'])) {
                     foreach ($inner['required'] as $sub) $required[] = "$field.$sub";
                 }
-                if (isset($inner['not']['required'])) {
+                if (is_array($inner) && isset($inner['not']['required'])) {
                     foreach ($inner['not']['required'] as $sub) $forbidden[] = "$field.$sub";
                 }
-                if (isset($inner['properties'])) {
+                if (is_array($inner) && isset($inner['properties'])) {
                     foreach ($inner['properties'] as $sub => $ss) {
                         $fqn = "$field.$sub";
-                        if (isset($ss['enum'])) {
+                        if (is_array($ss) && isset($ss['enum'])) {
                             $vals = implode(', ', array_map(
-                                fn($v) => is_bool($v) ? ($v ? 'true' : 'false') : $v,
+                                fn($v) => json_encode($v, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
                                 $ss['enum']
                             ));
                             $constraints[] = "$fqn must be one of: [$vals]";
-                        } elseif (isset($ss['multipleOf'])) {
+                        }
+                        if (is_array($ss) && isset($ss['multipleOf'])) {
                             $constraints[] = "$fqn must be multiple of " . $ss['multipleOf'];
-                        } elseif (isset($ss['maxItems'])) {
+                        }
+                        if (is_array($ss) && isset($ss['maxItems'])) {
                             $constraints[] = "$fqn maxItems=" . $ss['maxItems'];
                         }
                     }
@@ -287,9 +292,22 @@ class SchemaValidatorService
     {
         $missing = [];
         foreach ($required as $field) {
-            $top = explode('.', $field, 2)[0];
-            if (!isset($attrs[$top])) {
-                $missing[] = $field;
+            if (str_contains($field, '.')) {
+                [$top, $sub] = explode('.', $field, 2);
+                if (!isset($attrs[$top]) || !is_array($attrs[$top])) {
+                    $missing[] = $field;
+                } else {
+                    foreach ($attrs[$top] as $item) {
+                        if (is_array($item) && !array_key_exists($sub, $item)) {
+                            $missing[] = $field;
+                            break;
+                        }
+                    }
+                }
+            } else {
+                if (!isset($attrs[$field])) {
+                    $missing[] = $field;
+                }
             }
         }
         return $missing;
@@ -306,10 +324,12 @@ class SchemaValidatorService
             if ($sub === null) {
                 $violations[] = "$field (should not be present)";
             } else {
-                foreach ($attrs[$top] as $item) {
-                    if (array_key_exists($sub, $item)) {
-                        $violations[] = "$field (should not be present in $top items)";
-                        break;
+                if (is_array($attrs[$top])) {
+                    foreach ($attrs[$top] as $item) {
+                        if (is_array($item) && array_key_exists($sub, $item)) {
+                            $violations[] = "$field (should not be present in $top items)";
+                            break;
+                        }
                     }
                 }
             }
@@ -336,24 +356,26 @@ class SchemaValidatorService
                 $condition['anyOf']
             ))) . ")";
         }
-        if (isset($condition['required']) && isset($condition['properties'])) {
+        if (isset($condition['properties'])) {
             $parts = [];
             foreach ($condition['properties'] as $field => $schema) {
                 $inner = $schema;
-                while (isset($inner['contains'])) $inner = $inner['contains'];
-                while (isset($inner['items']))    $inner = $inner['items'];
-                if (isset($inner['properties'])) {
+                while (is_array($inner) && isset($inner['contains'])) $inner = $inner['contains'];
+                while (is_array($inner) && isset($inner['items']))    $inner = $inner['items'];
+                if (is_array($inner) && isset($inner['properties'])) {
                     foreach ($inner['properties'] as $sub => $ss) {
-                        if (isset($ss['enum'])) {
-                            $vals = implode('|', array_map(fn($v) => is_bool($v) ? ($v?'true':'false') : $v, $ss['enum']));
+                        if (is_array($ss) && isset($ss['enum'])) {
+                            $vals = implode('|', array_map(fn($v) => json_encode($v, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), $ss['enum']));
                             $parts[] = "$field.$sub=$vals";
                         }
                     }
-                } elseif (isset($inner['required'])) {
+                } elseif (is_array($inner) && isset($inner['required'])) {
                     $parts[] = "$field has " . implode(',', $inner['required']);
+                } else {
+                    $parts[] = "$field is present";
                 }
             }
-            return implode(' AND ', $parts);
+            return implode(' AND ', array_filter($parts));
         }
         if (isset($condition['required'])) {
             return "has: " . implode(', ', $condition['required']);

@@ -152,9 +152,9 @@ class SchemaController extends AbstractController
      */
     private function extractAllOf(mixed $input): array|JsonResponse
     {
-        if (isset($input['allOf'])) {
+        if (is_array($input) && isset($input['allOf'])) {
             $allOf = $input['allOf'];
-        } elseif (is_array($input) && isset($input[0])) {
+        } elseif (is_array($input) && (empty($input) || array_is_list($input))) {
             $allOf = $input;
         } else {
             return $this->errorResponse(
